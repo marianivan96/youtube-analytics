@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Channel Audit — The Synergist / FT3</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root{
+    --ink:#10161A;
+    --panel:#171F24;
+    --panel-2:#1C262C;
+    --line:#2B363C;
+    --paper:#EDEAE1;
+    --paper-dim:#A8ADA4;
+    --moss:#7A9E7E;
+    --moss-dim:#4E6B52;
+    --ember:#C99A3E;
+    --red:#B4664F;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:#050708;color:var(--paper);font-family:'Inter',sans-serif;font-size:14px;line-height:1.5;}
+  .wrap{max-width:1360px;margin:0 auto;padding:40px 32px 100px;background:var(--ink);border-left:1px solid var(--ember);border-right:1px solid var(--ember);box-shadow:0 0 60px rgba(0,0,0,0.5);}
+
+  .letterhead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:24px;flex-wrap:wrap;gap:16px;}
+  .letterhead .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--moss);margin-bottom:10px;}
+  .letterhead h1{font-family:'Fraunces',serif;font-weight:600;font-size:42px;margin:0;letter-spacing:-0.01em;}
+  .letterhead h1 em{color:var(--moss);font-style:italic;font-weight:500;}
+  .letterhead .meta{text-align:right;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--paper-dim);line-height:1.8;}
+
+  .tabs{display:flex;gap:2px;margin-bottom:36px;border:1px solid var(--line);width:fit-content;}
+  .tab{
+    padding:10px 22px;
+    background:var(--panel);
+    color:var(--paper-dim);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    cursor:pointer;
+    border:none;
+    border-right:1px solid var(--line);
+  }
+  .tab:last-child{border-right:none;}
+  .tab.active{background:var(--moss-dim);color:var(--paper);}
+  .tab:hover:not(.active){color:var(--paper);}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:40px;}
+  @media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr);}}
+  .kpi{background:var(--panel);padding:18px 20px;}
+  .kpi .label{font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--paper-dim);margin-bottom:8px;font-family:'IBM Plex Mono',monospace;}
+  .kpi .value{font-family:'Fraunces',serif;font-size:28px;font-weight:600;}
+  .kpi .value .unit{font-size:14px;color:var(--paper-dim);font-family:'Inter',sans-serif;font-weight:400;margin-left:3px;}
+  .kpi .sub{font-size:11px;color:var(--paper-dim);margin-top:4px;font-family:'IBM Plex Mono',monospace;}
+
+  section{margin-bottom:52px;}
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:10px;}
+  .section-head h2{font-family:'Fraunces',serif;font-weight:600;font-size:22px;margin:0;}
+  .section-head .n{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--moss);letter-spacing:0.08em;}
+  .note{font-size:12.5px;color:var(--paper-dim);margin-top:10px;line-height:1.6;border-left:2px solid var(--ember);padding-left:12px;}
+
+  .table-controls{display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap;align-items:center;}
+  .table-controls input[type=text]{background:var(--panel);border:1px solid var(--line);color:var(--paper);padding:8px 12px;font-family:'Inter',sans-serif;font-size:13px;border-radius:2px;flex:1;min-width:200px;}
+  .table-controls input::placeholder{color:var(--paper-dim);}
+  .table-controls .hint{font-size:11px;color:var(--paper-dim);font-family:'IBM Plex Mono',monospace;}
+
+  .table-scroll{overflow-x:auto;border:1px solid var(--line);}
+  #video-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:920px;}
+  thead th{background:var(--panel-2);text-align:left;padding:10px 12px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:0.05em;color:var(--paper-dim);cursor:pointer;user-select:none;white-space:nowrap;border-bottom:1px solid var(--line);}
+  thead th:hover{color:var(--moss);}
+  thead th.active{color:var(--moss);}
+  thead th .arrow{font-size:9px;margin-left:3px;}
+  tbody td{padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;font-family:'IBM Plex Mono',monospace;}
+  tbody td.title-cell{font-family:'Inter',sans-serif;white-space:normal;max-width:280px;min-width:220px;color:var(--paper);}
+  tbody tr:hover{background:var(--panel);}
+  tbody tr:nth-child(even){background:rgba(255,255,255,0.015);}
+  .retention-badge{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle;}
+  .r-high{background:var(--moss);} .r-mid{background:var(--ember);} .r-low{background:var(--red);}
+
+  .chart-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:24px;}
+  .chart-grid > *{min-width:0;}
+  @media(max-width:860px){.chart-grid{grid-template-columns:1fr;}}
+  .chart-card{background:var(--panel);border:1px solid var(--line);padding:20px;min-width:0;}
+  .chart-card h3{font-family:'Fraunces',serif;font-size:16px;font-weight:600;margin:0 0 4px;}
+  .chart-card .desc{font-size:11.5px;color:var(--paper-dim);margin-bottom:16px;}
+  canvas{max-width:100%;}
+
+  .simple-table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:auto;}
+  .simple-table th{text-align:left;font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;color:var(--paper-dim);padding:6px 0;border-bottom:1px solid var(--line);}
+  .simple-table td{padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-family:'IBM Plex Mono',monospace;}
+  .simple-table td.name{font-family:'Inter',sans-serif;min-width:120px;padding-right:10px;}
+  .bar-track{background:rgba(255,255,255,0.06);height:6px;border-radius:3px;overflow:hidden;margin-top:4px;width:100%;}
+  .bar-fill{height:100%;background:var(--moss);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="letterhead">
+    <div>
+      <div class="eyebrow">Channel Audit · Lifetime</div>
+      <h1 id="channel-title">The <em>Synergist</em></h1>
+    </div>
+    <div class="meta" id="channel-meta"></div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section>
+    <div class="section-head">
+      <h2>Video Ledger</h2>
+      <span class="n" id="video-count-label"></span>
+    </div>
+    <div class="table-controls">
+      <input type="text" id="search" placeholder="Search video titles…">
+      <span class="hint">click any column to sort</span>
+    </div>
+    <div class="table-scroll">
+      <table id="video-table">
+        <thead>
+          <tr>
+            <th data-key="title">Title</th>
+            <th data-key="published">Published</th>
+            <th data-key="views">Views</th>
+            <th data-key="likes">Likes</th>
+            <th data-key="comments">Comm.</th>
+            <th data-key="shares">Shares</th>
+            <th data-key="watch_hours">Watch hrs</th>
+            <th data-key="avg_view_duration_s">Avg. duration</th>
+            <th data-key="avg_view_pct">Avg. viewed</th>
+            <th data-key="subs_net">Subs ±</th>
+            <th data-key="ctr">CTR</th>
+          </tr>
+        </thead>
+        <tbody id="video-tbody"></tbody>
+      </table>
+    </div>
+    <div class="note">Retention dot: <span class="retention-badge r-high"></span>≥50% average viewed &nbsp; <span class="retention-badge r-mid"></span>25–50% &nbsp; <span class="retention-badge r-low"></span>&lt;25%. "—" means that metric wasn't included in this channel's export, not that it's zero.</div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Views vs. Retention</h2>
+      <span class="n">per video</span>
+    </div>
+    <div class="chart-card">
+      <h3>Discoverability vs. satisfaction</h3>
+      <div class="desc">Each point is one video. Right = more views. Up = viewers watched more of it.</div>
+      <div style="height:320px;width:100%;"><canvas id="scatterChart"></canvas></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Geography</h2>
+      <span class="n" id="geo-n"></span>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <h3>Views by country</h3>
+        <div class="desc">Only countries YouTube reports individually — see note below.</div>
+        <div style="height:260px;width:100%;"><canvas id="geoChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Country detail</h3>
+        <table class="simple-table" id="geo-table"></table>
+      </div>
+    </div>
+    <div class="note" id="geo-note"></div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Traffic Sources</h2>
+      <span class="n" id="traffic-n"></span>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <h3>Where views come from</h3>
+        <div class="desc" id="traffic-desc"></div>
+        <div style="height:260px;width:100%;"><canvas id="trafficChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Source detail</h3>
+        <table class="simple-table" id="traffic-table"></table>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const CHANNELS = {
+  synergist: {
+    key: 'synergist',
+    label: 'The Synergist',
+    titleHtml: 'The <em>Synergist</em>',
+    period: 'May 19, 2021 – Jul 1, 2026',
+    subscribers: 14,
+    videos: [{"id": "LZVn02fVwNw", "title": "Origin story of the Synergist by Nicholas Brooke Executive Director", "published": "Nov 2, 2022", "duration_s": 175.0, "views": 508, "watch_hours": 14.8, "avg_view_duration_s": 104, "avg_view_pct": 59.93, "likes": 10, "dislikes": 0, "comments": 0, "shares": 7, "subs_gained": 4, "subs_lost": 0, "impressions": 834, "ctr": 8.15, "unique_viewers": 0}, {"id": "nadfIOz2ByY", "title": "Preparing for HCP Consultations", "published": "Mar 26, 2026", "duration_s": 650.0, "views": 117, "watch_hours": 4.636, "avg_view_duration_s": 142, "avg_view_pct": 21.95, "likes": 0, "dislikes": 0, "comments": 0, "shares": 11, "subs_gained": 1, "subs_lost": 0, "impressions": 392, "ctr": 8.93, "unique_viewers": 0}, {"id": "iF8ih_5-120", "title": "Platform clinical trials vs traditional clinical trials", "published": "", "duration_s": 143.0, "views": 116, "watch_hours": 2.265, "avg_view_duration_s": 70, "avg_view_pct": 49.25, "likes": 0, "dislikes": 0, "comments": 0, "shares": 3, "subs_gained": 0, "subs_lost": 0, "impressions": 11, "ctr": 9.09, "unique_viewers": 0}, {"id": "q_ZVoipo2hc", "title": "Lidewij Vat Program Director at the Synergist", "published": "Oct 25, 2022", "duration_s": 85.0, "views": 92, "watch_hours": 1.207, "avg_view_duration_s": 47, "avg_view_pct": 55.58, "likes": 1, "dislikes": 0, "comments": 0, "shares": 3, "subs_gained": 0, "subs_lost": 0, "impressions": 420, "ctr": 5.0, "unique_viewers": 0}, {"id": "TFBtasTy_I8", "title": "The Patient Movement Catalyst", "published": "Jun 26, 2024", "duration_s": 109.0, "views": 78, "watch_hours": 1.558, "avg_view_duration_s": 71, "avg_view_pct": 65.98, "likes": 2, "dislikes": 0, "comments": 0, "shares": 2, "subs_gained": 0, "subs_lost": 0, "impressions": 214, "ctr": 6.07, "unique_viewers": 0}, {"id": "td1AkQNkWzY", "title": "What is the motivation behind the Synergist? Helena Harnik, Program Executive Director", "published": "Nov 7, 2022", "duration_s": 109.0, "views": 75, "watch_hours": 1.473, "avg_view_duration_s": 70, "avg_view_pct": 64.86, "likes": 2, "dislikes": 0, "comments": 0, "shares": 5, "subs_gained": 0, "subs_lost": 0, "impressions": 522, "ctr": 5.36, "unique_viewers": 0}, {"id": "hyFfxjCLx2s", "title": "Social Media & Digital Presence (I): Building Your Presence Online", "published": "Mar 27, 2026", "duration_s": 840.0, "views": 68, "watch_hours": 2.615, "avg_view_duration_s": 138, "avg_view_pct": 16.48, "likes": 0, "dislikes": 0, "comments": 0, "shares": 4, "subs_gained": 1, "subs_lost": 0, "impressions": 591, "ctr": 6.09, "unique_viewers": 0}, {"id": "wkLVjNX4_MM", "title": "Hayley Chapman Senior Program Director at The Synergist", "published": "Oct 25, 2022", "duration_s": 33.0, "views": 63, "watch_hours": 0.446, "avg_view_duration_s": 25, "avg_view_pct": 77.16, "likes": 1, "dislikes": 0, "comments": 0, "shares": 2, "subs_gained": 1, "subs_lost": 0, "impressions": 578, "ctr": 3.81, "unique_viewers": 0}, {"id": "stJhDIo8MIg", "title": "The Synergist", "published": "May 19, 2021", "duration_s": 24.0, "views": 52, "watch_hours": 0.213, "avg_view_duration_s": 14, "avg_view_pct": 61.54, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 1, "subs_lost": 0, "impressions": 558, "ctr": 8.6, "unique_viewers": 0}, {"id": "B2MN0epHIKk", "title": "What is Unique about the Synergist by Quentin Clermont, Chief Operation Officer", "published": "Nov 4, 2022", "duration_s": 35.0, "views": 49, "watch_hours": 0.376, "avg_view_duration_s": 27, "avg_view_pct": 78.85, "likes": 0, "dislikes": 0, "comments": 0, "shares": 2, "subs_gained": 0, "subs_lost": 0, "impressions": 348, "ctr": 5.75, "unique_viewers": 0}, {"id": "1-1JHEPKqx0", "title": "Why did you choose to work at The Synergist by Jeremy Jamar", "published": "Oct 25, 2022", "duration_s": 71.0, "views": 47, "watch_hours": 0.553, "avg_view_duration_s": 42, "avg_view_pct": 59.68, "likes": 1, "dislikes": 0, "comments": 0, "shares": 2, "subs_gained": 1, "subs_lost": 0, "impressions": 537, "ctr": 5.21, "unique_viewers": 0}, {"id": "KZ2mU2wHPVA", "title": "What makes The Synergist unique as an organization by Michel Calef", "published": "Nov 22, 2022", "duration_s": 60.0, "views": 46, "watch_hours": 0.516, "avg_view_duration_s": 40, "avg_view_pct": 67.37, "likes": 3, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 405, "ctr": 5.68, "unique_viewers": 0}, {"id": "ZoYqNLAEb-s", "title": "Matt Szafert : How are your past experiences complementing the work you do at The Synergist?", "published": "Mar 27, 2023", "duration_s": 77.0, "views": 42, "watch_hours": 0.625, "avg_view_duration_s": 53, "avg_view_pct": 69.58, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 1, "subs_lost": 0, "impressions": 277, "ctr": 7.22, "unique_viewers": 0}, {"id": "s7CI_7if5_Y", "title": "Diana Aron, Program Manager at the Synergist", "published": "Oct 25, 2022", "duration_s": 85.0, "views": 42, "watch_hours": 0.653, "avg_view_duration_s": 55, "avg_view_pct": 65.87, "likes": 1, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 592, "ctr": 4.39, "unique_viewers": 0}, {"id": "fIlxXtAQ3kA", "title": "Social Media & Digital Presence (II): Navigating Social Media Risks in Patient Advocacy", "published": "Mar 27, 2026", "duration_s": 910.0, "views": 41, "watch_hours": 0.903, "avg_view_duration_s": 79, "avg_view_pct": 8.71, "likes": 0, "dislikes": 0, "comments": 0, "shares": 4, "subs_gained": 0, "subs_lost": 0, "impressions": 456, "ctr": 6.36, "unique_viewers": 0}, {"id": "RXT0lcxwYag", "title": "Communication Skills (II): Strategic Storytelling in Advocacy", "published": "Mar 27, 2026", "duration_s": 875.0, "views": 37, "watch_hours": 2.113, "avg_view_duration_s": 205, "avg_view_pct": 23.5, "likes": 1, "dislikes": 0, "comments": 0, "shares": 4, "subs_gained": 1, "subs_lost": 0, "impressions": 414, "ctr": 4.11, "unique_viewers": 0}, {"id": "gkGnRKFrmsw", "title": "Silvia Bornengo  on Precision Medicine", "published": "Mar 20, 2023", "duration_s": 60.0, "views": 36, "watch_hours": 0.334, "avg_view_duration_s": 33, "avg_view_pct": 55.66, "likes": 1, "dislikes": 0, "comments": 0, "shares": 3, "subs_gained": 0, "subs_lost": 0, "impressions": 303, "ctr": 4.62, "unique_viewers": 0}, {"id": "vcghEQDT91k", "title": "Communications Skills (I): Communicating for Advocacy", "published": "Mar 27, 2026", "duration_s": 879.0, "views": 36, "watch_hours": 1.747, "avg_view_duration_s": 174, "avg_view_pct": 19.88, "likes": 1, "dislikes": 0, "comments": 0, "shares": 4, "subs_gained": 0, "subs_lost": 0, "impressions": 386, "ctr": 4.66, "unique_viewers": 0}, {"id": "8QOnccKmt9g", "title": "Communications Skills (III): Using RWE for Evidence-Based Advocacy", "published": "Mar 27, 2026", "duration_s": 736.0, "views": 35, "watch_hours": 2.083, "avg_view_duration_s": 214, "avg_view_pct": 29.1, "likes": 0, "dislikes": 0, "comments": 0, "shares": 4, "subs_gained": 0, "subs_lost": 0, "impressions": 97, "ctr": 17.53, "unique_viewers": 0}, {"id": "EEx-citmV-0", "title": "What motivated you to join the Synergist?", "published": "Feb 27, 2023", "duration_s": 65.0, "views": 32, "watch_hours": 0.493, "avg_view_duration_s": 55, "avg_view_pct": 85.41, "likes": 0, "dislikes": 0, "comments": 0, "shares": 2, "subs_gained": 1, "subs_lost": 0, "impressions": 355, "ctr": 6.76, "unique_viewers": 0}, {"id": "PWsvsdiVb0o", "title": "Daniela Luzuriaga Ubilla on The Synergist", "published": "Mar 16, 2023", "duration_s": 38.0, "views": 31, "watch_hours": 0.216, "avg_view_duration_s": 25, "avg_view_pct": 66.12, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 341, "ctr": 3.52, "unique_viewers": 0}, {"id": "z6Y28y_klB4", "title": "What motivated Quentin Clermont, Chief Operations Officer to join The Synergist", "published": "Nov 4, 2022", "duration_s": 39.0, "views": 28, "watch_hours": 0.258, "avg_view_duration_s": 33, "avg_view_pct": 85.2, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 192, "ctr": 5.21, "unique_viewers": 0}, {"id": "GGx92dmsbiU", "title": "Matt Szafert   on his motivation to join the Synergist", "published": "Mar 27, 2023", "duration_s": 37.0, "views": 26, "watch_hours": 0.21, "avg_view_duration_s": 29, "avg_view_pct": 78.56, "likes": 0, "dislikes": 0, "comments": 0, "shares": 2, "subs_gained": 0, "subs_lost": 0, "impressions": 290, "ctr": 6.21, "unique_viewers": 0}, {"id": "WdjhHuknn0E", "title": "Nicole Wicki on her motivation for the Synergist", "published": "Mar 13, 2023", "duration_s": 25.0, "views": 25, "watch_hours": 0.138, "avg_view_duration_s": 19, "avg_view_pct": 79.3, "likes": 0, "dislikes": 0, "comments": 1, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 400, "ctr": 4.0, "unique_viewers": 0}, {"id": "gXff3KUDrg8", "title": "Platform Clinical Trials", "published": "", "duration_s": 8900.0, "views": 24, "watch_hours": 1.471, "avg_view_duration_s": 220, "avg_view_pct": 2.48, "likes": 0, "dislikes": 0, "comments": 0, "shares": 1, "subs_gained": 0, "subs_lost": 0, "impressions": 2, "ctr": 100.0, "unique_viewers": 0}, {"id": "m_syR1LuHtM", "title": "Nicole Wicki on the Synergist  Co-creation methodology", "published": "Mar 13, 2023", "duration_s": 23.0, "views": 24, "watch_hours": 0.136, "avg_view_duration_s": 20, "avg_view_pct": 88.43, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 305, "ctr": 3.93, "unique_viewers": 0}, {"id": "pz97mMuWXcg", "title": "What are the challenges at the Synergist?", "published": "Feb 28, 2023", "duration_s": 42.0, "views": 22, "watch_hours": 0.207, "avg_view_duration_s": 33, "avg_view_pct": 80.79, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 213, "ctr": 6.57, "unique_viewers": 0}, {"id": "oiLjMskDQmI", "title": "Helena on maternal Health", "published": "Feb 13, 2023", "duration_s": 29.0, "views": 20, "watch_hours": 0.133, "avg_view_duration_s": 23, "avg_view_pct": 82.75, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 242, "ctr": 6.2, "unique_viewers": 0}, {"id": "Hkbeoo4Yw8k", "title": "Lidewij  on Maternal Health", "published": "Feb 13, 2023", "duration_s": 47.0, "views": 19, "watch_hours": 0.189, "avg_view_duration_s": 35, "avg_view_pct": 76.02, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 255, "ctr": 5.1, "unique_viewers": 0}, {"id": "6Rle7Z_zZ90", "title": "EU PEARL - Patient Engagement Day (WP2)", "published": "", "duration_s": 5304.0, "views": 18, "watch_hours": 2.069, "avg_view_duration_s": 413, "avg_view_pct": 7.8, "likes": 0, "dislikes": 0, "comments": 0, "shares": 1, "subs_gained": 0, "subs_lost": 0, "impressions": 10, "ctr": 10.0, "unique_viewers": 0}, {"id": "CWd6k8pS-24", "title": "Vorbereitung auf das Gespr\u00e4ch mit dem Behandlungsteam", "published": "Apr 1, 2026", "duration_s": 650.0, "views": 14, "watch_hours": 0.301, "avg_view_duration_s": 77, "avg_view_pct": 11.93, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 209, "ctr": 1.44, "unique_viewers": 0}, {"id": "XvyU-LHnWoM", "title": "Ukraine Health Support Network - a collaborative platform to support Ukrainian refugees", "published": "May 19, 2022", "duration_s": 188.0, "views": 11, "watch_hours": 0.221, "avg_view_duration_s": 72, "avg_view_pct": 38.42, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 188, "ctr": 1.06, "unique_viewers": 0}, {"id": " -jnTBk32mYQ", "title": "Kommunikationsf\u00e4higkeiten (I): Kommunikation f\u00fcr die Interessenvertretung", "published": "Apr 1, 2026", "duration_s": 879.0, "views": 9, "watch_hours": 0.529, "avg_view_duration_s": 211, "avg_view_pct": 24.08, "likes": 1, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 258, "ctr": 1.55, "unique_viewers": 0}, {"id": "OGeyVvkxy2o", "title": "Social Media & Digitale Pr\u00e4senz (II): Risiken in den sozialen Medien meistern", "published": "Apr 1, 2026", "duration_s": 910.0, "views": 8, "watch_hours": 0.921, "avg_view_duration_s": 414, "avg_view_pct": 45.55, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 168, "ctr": 1.19, "unique_viewers": 0}, {"id": "zM9weKA9DaU", "title": "Redes Sociales y Presencia Digital (II): Riesgos de las redes sociales en la defensa del paciente", "published": "Mar 31, 2026", "duration_s": 910.0, "views": 6, "watch_hours": 0.005, "avg_view_duration_s": 3, "avg_view_pct": 0.35, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 23, "ctr": 0.0, "unique_viewers": 0}, {"id": "3_ZJXPVE1AI", "title": "Kommunikationsf\u00e4higkeiten (III): Daten nutzen f\u00fcr eine evidenzbasierte Vertretung", "published": "Apr 1, 2026", "duration_s": 736.0, "views": 5, "watch_hours": 0.48, "avg_view_duration_s": 345, "avg_view_pct": 46.95, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 186, "ctr": 0.0, "unique_viewers": 0}, {"id": "WigJvaiSk58", "title": "Kommunikationsf\u00e4higkeiten (II): Strategisches Storytelling", "published": "Apr 1, 2026", "duration_s": 875.0, "views": 4, "watch_hours": 0.73, "avg_view_duration_s": 656, "avg_view_pct": 75.05, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 92, "ctr": 1.09, "unique_viewers": 0}, {"id": "cfSeq5IbonE", "title": "Communicatievaardigheden (I): Communiceren voor belangenbehartiging", "published": "Apr 1, 2026", "duration_s": 879.0, "views": 4, "watch_hours": 0.376, "avg_view_duration_s": 338, "avg_view_pct": 38.49, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 45, "ctr": 4.44, "unique_viewers": 0}, {"id": "N4oOF5xiVuM", "title": "The Art of Collective Impact: Building Communities with a Footprint (The Synergist)", "published": "", "duration_s": 4508.0, "views": 3, "watch_hours": 0.384, "avg_view_duration_s": 460, "avg_view_pct": 10.22, "likes": 1, "dislikes": 0, "comments": 0, "shares": 1, "subs_gained": 0, "subs_lost": 0, "impressions": 0, "ctr": 0, "unique_viewers": 0}, {"id": "wKtdG6syXpo", "title": "Sociale media & digitale aanwezigheid (II): Omgaan met risico's als pati\u00ebntenvertegenwoordiger", "published": "Apr 1, 2026", "duration_s": 910.0, "views": 3, "watch_hours": 0.259, "avg_view_duration_s": 311, "avg_view_pct": 34.19, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 56, "ctr": 0.0, "unique_viewers": 0}, {"id": "0mN8X45JS6Q", "title": "Voorbereiding op het gesprek met uw arts", "published": "Apr 1, 2026", "duration_s": 650.0, "views": 2, "watch_hours": 0.002, "avg_view_duration_s": 2, "avg_view_pct": 0.44, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 42, "ctr": 0.0, "unique_viewers": 0}, {"id": "YptUKEMDFAY", "title": "Social Media & Digitale Pr\u00e4senz (I): Aufbau Ihrer Online-Pr\u00e4senz", "published": "Apr 1, 2026", "duration_s": 840.0, "views": 2, "watch_hours": 0.013, "avg_view_duration_s": 23, "avg_view_pct": 2.77, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 247, "ctr": 0.4, "unique_viewers": 0}, {"id": "GPytR5XHWC0", "title": "PECA - Communications Skills (I, II) Trailer", "published": "", "duration_s": 27.0, "views": 1, "watch_hours": 0.0, "avg_view_duration_s": 0, "avg_view_pct": 0.64, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 0, "ctr": 0, "unique_viewers": 0}, {"id": "KIs8YdjmizY", "title": "Comunicaci\u00f3n (I): Comunicaci\u00f3n para la defensa de intereses", "published": "Mar 31, 2026", "duration_s": 879.0, "views": 1, "watch_hours": 0.0, "avg_view_duration_s": 0, "avg_view_pct": 0.1, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 71, "ctr": 0.0, "unique_viewers": 0}, {"id": "OgR36HxHoCY", "title": "Comunicaci\u00f3n (II): Storytelling estrat\u00e9gico para pacientes", "published": "Mar 31, 2026", "duration_s": 875.0, "views": 1, "watch_hours": 0.004, "avg_view_duration_s": 12, "avg_view_pct": 1.46, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 31, "ctr": 0.0, "unique_viewers": 0}, {"id": "PGKN_l67yRw", "title": "Redes Sociales y Presencia Digital (I): C\u00f3mo crear tu presencia online", "published": "Mar 31, 2026", "duration_s": 840.0, "views": 1, "watch_hours": 0.003, "avg_view_duration_s": 9, "avg_view_pct": 1.18, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 45, "ctr": 2.22, "unique_viewers": 0}, {"id": "Y6RSk1-d4hc", "title": "Communicatievaardigheden (II): Strategisch verhalen vertellen (Storytelling)", "published": "Apr 1, 2026", "duration_s": 875.0, "views": 1, "watch_hours": 0.005, "avg_view_duration_s": 17, "avg_view_pct": 1.96, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 25, "ctr": 4.0, "unique_viewers": 0}, {"id": "iBdFp1_iuzg", "title": "PECA - The Synergist, Trailer", "published": "", "duration_s": 34.0, "views": 1, "watch_hours": 0.005, "avg_view_duration_s": 17, "avg_view_pct": 51.81, "likes": 0, "dislikes": 0, "comments": 0, "shares": 1, "subs_gained": 0, "subs_lost": 0, "impressions": 0, "ctr": 0, "unique_viewers": 0}, {"id": "nwdgwX3aw88", "title": "Communicatievaardigheden (III): Gegevens uit de praktijk (RWE) gebruiken", "published": "Apr 1, 2026", "duration_s": 736.0, "views": 1, "watch_hours": 0.002, "avg_view_duration_s": 6, "avg_view_pct": 0.83, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 64, "ctr": 0.0, "unique_viewers": 0}, {"id": "yd0q4CmTxXo", "title": "Comunicaci\u00f3n (III): Uso de RWE para una defensa basada en la evidencia", "published": "Mar 31, 2026", "duration_s": 736.0, "views": 1, "watch_hours": 0.001, "avg_view_duration_s": 2, "avg_view_pct": 0.39, "likes": 0, "dislikes": 0, "comments": 0, "shares": 0, "subs_gained": 0, "subs_lost": 0, "impressions": 84, "ctr": 0.0, "unique_viewers": 0}],
+    totals: {"views": 1946, "watch_hours": 49.1, "likes": 26, "comments": 1, "shares": 69, "subs_gained": 18, "subs_lost": 4, "impressions": 12444, "ctr": 5.13, "avg_view_pct": 22.16, "avg_view_duration_s": 90},
+    geo: {"countries": [{"country": "BE", "views": 92, "watch_hours": 0.747, "subscribers": 0}, {"country": "CA", "views": 36, "watch_hours": 0.602, "subscribers": 0}, {"country": "FR", "views": 27, "watch_hours": 0.132, "subscribers": 0}, {"country": "US", "views": 21, "watch_hours": 1.835, "subscribers": 0}, {"country": "DE", "views": 13, "watch_hours": 0.151, "subscribers": 0}, {"country": "ES", "views": 10, "watch_hours": 0.096, "subscribers": 0}, {"country": "IN", "views": 10, "watch_hours": 0.198, "subscribers": 0}], "total_channel_views": 1946, "identified_views": 209},
+    traffic: [{"source": "External", "views": 660, "watch_hours": 20.61}, {"source": "Playlists", "views": 368, "watch_hours": 6.976}, {"source": "Direct or unknown", "views": 312, "watch_hours": 9.754}, {"source": "Channel pages", "views": 260, "watch_hours": 3.251}, {"source": "YouTube search", "views": 159, "watch_hours": 2.038}, {"source": "Suggested videos", "views": 89, "watch_hours": 5.425}, {"source": "Browse features", "views": 62, "watch_hours": 0.519}, {"source": "Other YouTube features", "views": 36, "watch_hours": 0.523}],
+  },
+  ft3: {
+    key: 'ft3',
+    label: 'FT3',
+    titleHtml: 'From Testing to <em>Targeted Treatment</em>',
+    period: 'Nov 30, 2021 – Jul 1, 2026',
+    subscribers: 7,
+    videos: [{"id": "7byW7_XcSC4", "title": "Precision Medicine Synapse", "published": "Nov 30, 2021", "duration_s": 120.0, "views": 112, "watch_hours": 1.21, "avg_view_duration_s": 38, "avg_view_pct": 32.57, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 80, "ctr": 18.75}, {"id": "zcYyWgJHrSc", "title": "Pooja Merchant - About herself", "published": "Oct 19, 2023", "duration_s": 111.0, "views": 99, "watch_hours": 1.552, "avg_view_duration_s": 56, "avg_view_pct": 50.84, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 247, "ctr": 4.05}, {"id": "bktvvyv60iM", "title": "Our community members describe their FT3 Country Pilot Program experience in 3 words", "published": "Dec 20, 2023", "duration_s": 41.0, "views": 73, "watch_hours": 0.468, "avg_view_duration_s": 23, "avg_view_pct": 56.23, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 415, "ctr": 4.82}, {"id": "RxhCyjR5mBc", "title": "Dr. Eszter Czibula - National Koranyi Institute of Pulmonology (Hungary Country Pilot)", "published": "May 7, 2024", "duration_s": 73.0, "views": 70, "watch_hours": 0.647, "avg_view_duration_s": 33, "avg_view_pct": 45.58, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 322, "ctr": 11.18}, {"id": "CByMnVZ9hNo", "title": "Elissa Quinn - What is precision medicine to her", "published": "May 25, 2023", "duration_s": 80.0, "views": 63, "watch_hours": 0.379, "avg_view_duration_s": 21, "avg_view_pct": 27.04, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 296, "ctr": 4.39}, {"id": "1dkFJP6cJ8s", "title": "Begonya Nafria Escalera - Her vision for the future of precision medicine", "published": "May 25, 2023", "duration_s": 54.0, "views": 58, "watch_hours": 0.322, "avg_view_duration_s": 19, "avg_view_pct": 36.96, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 251, "ctr": 7.17}, {"id": "n_FB8vkKhoE", "title": "From Challenges to Solutions: Empowering Nurses in Precision Oncology", "published": "Dec 18, 2024", "duration_s": 3557.0, "views": 57, "watch_hours": 7.268, "avg_view_duration_s": 459, "avg_view_pct": 12.9, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 627, "ctr": 0.8}, {"id": "X1p2lBJ9VaY", "title": "Tugba Camli Canturk - Amgen (member of the Country Pilot Community of Practice)", "published": "May 7, 2024", "duration_s": 105.0, "views": 52, "watch_hours": 0.706, "avg_view_duration_s": 48, "avg_view_pct": 46.55, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 189, "ctr": 1.59}, {"id": "owqn9djnbnw", "title": "Lidewij Vat -  From Testing to Targeted Treatments (FT3)", "published": "May 7, 2024", "duration_s": 123.0, "views": 39, "watch_hours": 0.498, "avg_view_duration_s": 45, "avg_view_pct": 37.36, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 101, "ctr": 12.87}, {"id": "wojyer3cncc", "title": "Donatella Decise - What is your vision for the future of precision medicine?", "published": "Oct 19, 2023", "duration_s": 243.0, "views": 36, "watch_hours": 0.912, "avg_view_duration_s": 91, "avg_view_pct": 37.55, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 81, "ctr": 7.41}, {"id": "Ytd4pbGxPPI", "title": "Merel Hennink about her work and how it related to precision medicine", "published": "May 25, 2023", "duration_s": 105.0, "views": 30, "watch_hours": 0.351, "avg_view_duration_s": 42, "avg_view_pct": 40.09, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 213, "ctr": 6.1}, {"id": "CGGcpjfhyQY", "title": "Debra Montague  - FT3 in Madrid", "published": "May 7, 2024", "duration_s": 220.0, "views": 27, "watch_hours": 0.322, "avg_view_duration_s": 42, "avg_view_pct": 19.5, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 163, "ctr": 1.84}, {"id": "c02MALBA2uI", "title": "Tanya Knott - Tell us about yourself and your work as it relates to Precision Medicine?", "published": "Oct 19, 2023", "duration_s": 104.0, "views": 24, "watch_hours": 0.373, "avg_view_duration_s": 55, "avg_view_pct": 53.76, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 171, "ctr": 4.68}, {"id": "AUnRJUKgK60", "title": "Elissa Quinn - What motivates you about Precision Medicine", "published": "Oct 19, 2023", "duration_s": 41.0, "views": 23, "watch_hours": 0.115, "avg_view_duration_s": 18, "avg_view_pct": 44.03, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 190, "ctr": 3.68}, {"id": "7KfX-hODKB8", "title": "Elissa Quinn - What is your vision for the future of Precision Medicine", "published": "Oct 19, 2023", "duration_s": 66.0, "views": 21, "watch_hours": 0.095, "avg_view_duration_s": 16, "avg_view_pct": 24.58, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 72, "ctr": 1.39}, {"id": "60Gmg-V1Mxw", "title": "Merel Hennink -  What is precision medicine to her", "published": "May 25, 2023", "duration_s": 33.0, "views": 21, "watch_hours": 0.085, "avg_view_duration_s": 14, "avg_view_pct": 44.06, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 139, "ctr": 7.19}, {"id": "DrXEy4kESx8", "title": "Pooja Merchant - What is your vision on Precision Medicine?", "published": "Oct 19, 2023", "duration_s": 46.0, "views": 21, "watch_hours": 0.131, "avg_view_duration_s": 22, "avg_view_pct": 48.83, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 253, "ctr": 3.95}, {"id": "0i1dxmK26cs", "title": "FT3 Town Hall Meeting - January 2025", "published": "Jan 16, 2025", "duration_s": 3279.0, "views": 20, "watch_hours": 2.671, "avg_view_duration_s": 480, "avg_view_pct": 14.66, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 848, "ctr": 0.83}, {"id": "JEGAGaTvV48", "title": "Bernard Gaspar - AEACaP (Spain Country Pilot)", "published": "May 7, 2024", "duration_s": 82.0, "views": 18, "watch_hours": 0.132, "avg_view_duration_s": 26, "avg_view_pct": 32.27, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 143, "ctr": 1.4}, {"id": "Vt4LOw3E3so", "title": "Diego Villalo\u0301n Garcia - M\u00c1S QUE IDEAS (Spain Country Pilot)", "published": "May 7, 2024", "duration_s": 150.0, "views": 17, "watch_hours": 0.315, "avg_view_duration_s": 66, "avg_view_pct": 44.41, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 165, "ctr": 4.24}, {"id": "iSy9RT8lyO8", "title": "FT3 Town Hall Meeting - October 2024", "published": "Oct 18, 2024", "duration_s": 3177.0, "views": 17, "watch_hours": 0.793, "avg_view_duration_s": 167, "avg_view_pct": 5.28, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 148, "ctr": 3.38}, {"id": "1_TfzYWQYEo", "title": "Celia Di\u0301ez de los Ri\u0301os  - FT3 in Madrid", "published": "May 7, 2024", "duration_s": 185.0, "views": 17, "watch_hours": 0.339, "avg_view_duration_s": 71, "avg_view_pct": 38.76, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 84, "ctr": 7.14}, {"id": "DWFlxwxeM8s", "title": "Value of Precision Medicine workshop", "published": "Aug 8, 2024", "duration_s": 8484.0, "views": 17, "watch_hours": 2.617, "avg_view_duration_s": 554, "avg_view_pct": 6.53, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 245, "ctr": 0.82}, {"id": "fSA7V7eujho", "title": "FT3 Town Hall Meeting - June 2024", "published": "Jun 21, 2024", "duration_s": 4003.0, "views": 16, "watch_hours": 1.746, "avg_view_duration_s": 392, "avg_view_pct": 9.81, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 96, "ctr": 1.04}, {"id": "WcbKu9j8GpA", "title": "James Creeden - What is your vision for the future of Precision Medicine", "published": "Oct 19, 2023", "duration_s": 90.0, "views": 16, "watch_hours": 0.234, "avg_view_duration_s": 52, "avg_view_pct": 58.39, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 130, "ctr": 0.77}, {"id": "F9Blj9opyyM", "title": "Donatella Decise - Tell us about yourself and your work as it relates to Precision Medicine?", "published": "Oct 19, 2023", "duration_s": 71.0, "views": 15, "watch_hours": 0.129, "avg_view_duration_s": 30, "avg_view_pct": 43.52, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 54, "ctr": 7.41}, {"id": "b1LbzIpuij0", "title": "Erika Pataki - L\u00e9lek-zet Association", "published": "May 15, 2024", "duration_s": 121.0, "views": 13, "watch_hours": 0.08, "avg_view_duration_s": 22, "avg_view_pct": 18.3, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 202, "ctr": 4.46}, {"id": "zTEvrtpo8TI", "title": "Demonstrating the value of PM to decision makers global local peer collaborations for advocacy", "published": "Jan 23, 2025", "duration_s": 5283.0, "views": 13, "watch_hours": 0.696, "avg_view_duration_s": 192, "avg_view_pct": 3.65, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 328, "ctr": 0.91}, {"id": "RkblxCm3IKI", "title": "Advancing Solutions: Strengthening Nurses Education in Precision Oncology", "published": "Apr 14, 2025", "duration_s": 5671.0, "views": 13, "watch_hours": 3.51, "avg_view_duration_s": 971, "avg_view_pct": 17.14, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 254, "ctr": 1.97}, {"id": "vTiGnv63eHA", "title": "Boosting HTA Submissions with RWE: How Industry and Advocacy Collaborations Drive Patient Access", "published": "Jul 9, 2025", "duration_s": 6675.0, "views": 12, "watch_hours": 0.573, "avg_view_duration_s": 171, "avg_view_pct": 2.57, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 261, "ctr": 1.15}, {"id": "W4HKeC6SqtY", "title": "FT3 Video 2 Patient Centered involvement in HTA", "published": "Jun 11, 2026", "duration_s": 1007.0, "views": 11, "watch_hours": 0.302, "avg_view_duration_s": 98, "avg_view_pct": 9.8, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 595, "ctr": 1.01}, {"id": "XO6JBUyy5Nw", "title": "FT3 Patient Centered involvement in HTA", "published": "Jun 11, 2026", "duration_s": 5185.0, "views": 11, "watch_hours": 2.26, "avg_view_duration_s": 739, "avg_view_pct": 14.26, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 136, "ctr": 2.94}, {"id": "cAe3Tw3WEAA", "title": "James Creeden - What motivates you about the FT3 program?", "published": "Oct 19, 2023", "duration_s": 251.0, "views": 10, "watch_hours": 0.341, "avg_view_duration_s": 122, "avg_view_pct": 48.94, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 100, "ctr": 1.0}, {"id": "bzJIuBbdfCI", "title": "Tanya Knott - How was your collaboration with FT3 until now?", "published": "Oct 19, 2023", "duration_s": 63.0, "views": 10, "watch_hours": 0.079, "avg_view_duration_s": 28, "avg_view_pct": 44.91, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 116, "ctr": 3.45}, {"id": "QiE-i_tRgkk", "title": "Nurses Advocacy in Precision Oncology: Driving Change Together", "published": "Jun 20, 2025", "duration_s": 5454.0, "views": 10, "watch_hours": 2.732, "avg_view_duration_s": 983, "avg_view_pct": 18.03, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 168, "ctr": 1.79}, {"id": "SOwvYX47JMo", "title": "Donatella Decise - What motivates you about Precision Medicine", "published": "Oct 19, 2023", "duration_s": 111.0, "views": 10, "watch_hours": 0.139, "avg_view_duration_s": 49, "avg_view_pct": 45.03, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 58, "ctr": 10.34}, {"id": "thDGSW6CLOo", "title": "Tanya Knott - Do you have a message for patients exploring Precision Medicine options?", "published": "Oct 19, 2023", "duration_s": 45.0, "views": 9, "watch_hours": 0.049, "avg_view_duration_s": 19, "avg_view_pct": 43.54, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 137, "ctr": 4.38}, {"id": "W2bsl24zhII", "title": "Tanya Knott - What is your vision for precision Medicine 5-10 years from now", "published": "Oct 19, 2023", "duration_s": 84.0, "views": 8, "watch_hours": 0.107, "avg_view_duration_s": 48, "avg_view_pct": 57.51, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 183, "ctr": 2.73}, {"id": "E9WlGl6eMRw", "title": "Towards Patient-Centricity: A Casebook on Using Patient Experience Data (PED) in HTA", "published": "May 11, 2026", "duration_s": 725.0, "views": 8, "watch_hours": 0.239, "avg_view_duration_s": 107, "avg_view_pct": 14.85, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 325, "ctr": 1.23}, {"id": "OyneHmql8g0", "title": "ACCESS Series", "published": "Jun 11, 2026", "duration_s": 3522.0, "views": 7, "watch_hours": 1.019, "avg_view_duration_s": 524, "avg_view_pct": 14.88, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 145, "ctr": 3.45}, {"id": "1Ixoga28av8", "title": "James Creeden - What is Precision Medicine to you?", "published": "Oct 19, 2023", "duration_s": 69.0, "views": 6, "watch_hours": 0.043, "avg_view_duration_s": 25, "avg_view_pct": 37.67, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 77, "ctr": 3.9}, {"id": "jZdfCjfHl64", "title": "Warnyta Minnard  - FT3 in Madrid", "published": "May 7, 2024", "duration_s": 164.0, "views": 6, "watch_hours": 0.08, "avg_view_duration_s": 47, "avg_view_pct": 29.14, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 102, "ctr": 2.94}, {"id": "MubqFJrXajo", "title": "Denis Costello - Tell us about yourself and your work as it relates to Precision Medicine", "published": "Oct 19, 2023", "duration_s": 155.0, "views": 6, "watch_hours": 0.199, "avg_view_duration_s": 119, "avg_view_pct": 77.18, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 161, "ctr": 3.73}, {"id": "Jw7byjVfymc", "title": "FT3 Town Hall meeting - 2021 (video recording)", "published": "Aug 22, 2022", "duration_s": 2971.0, "views": 4, "watch_hours": 0.035, "avg_view_duration_s": 31, "avg_view_pct": 1.07, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 63, "ctr": 0.0}, {"id": "IM6rZI5JI9k", "title": "Denis Costello - Do you have a message for advocates in the field of precision medicine?", "published": "Oct 19, 2023", "duration_s": 78.0, "views": 4, "watch_hours": 0.038, "avg_view_duration_s": 34, "avg_view_pct": 43.9, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 114, "ctr": 2.63}, {"id": "e0EPAVYOiEU", "title": "FT3 Virtual Community of Practice: Partnerships for better patient access", "published": "Sep 23, 2025", "duration_s": 3084.0, "views": 4, "watch_hours": 0.018, "avg_view_duration_s": 16, "avg_view_pct": 0.53, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 75, "ctr": 1.33}, {"id": "Un4VMAZUgVQ", "title": "Denis Costello - Who is Denis Costello?", "published": "Oct 19, 2023", "duration_s": 41.0, "views": 4, "watch_hours": 0.043, "avg_view_duration_s": 38, "avg_view_pct": 93.37, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 111, "ctr": 2.7}, {"id": "9lNwH1rywTs", "title": "From Voice to Action: Building the Global Nurses Platform for Precision Oncology", "published": "Mar 30, 2026", "duration_s": 4411.0, "views": 3, "watch_hours": 0.055, "avg_view_duration_s": 65, "avg_view_pct": 1.49, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 43, "ctr": 0.0}, {"id": "MUz0qBdluVI", "title": "Denis Costello - What is your hope for the future of FT3?", "published": "Oct 19, 2023", "duration_s": 69.0, "views": 3, "watch_hours": 0.014, "avg_view_duration_s": 16, "avg_view_pct": 24.1, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 132, "ctr": 1.52}, {"id": "NKPTqmAxagk", "title": "FT3 Video 1 Patient Centered involvement in HTA Cat ICER", "published": "Jun 11, 2026", "duration_s": 1049.0, "views": 3, "watch_hours": 0.02, "avg_view_duration_s": 24, "avg_view_pct": 2.33, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 162, "ctr": 0.62}, {"id": "9VCTt7BxMsw", "title": "New insights on the current vs ideal role of HCPs to maximize impact on the care journey", "published": "Nov 12, 2024", "duration_s": 557.0, "views": 2, "watch_hours": 0.114, "avg_view_duration_s": 205, "avg_view_pct": 36.82, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 52, "ctr": 0.0}, {"id": "HjmhEaHsubI", "title": "James Creeden - Tell us about yourself and your work as it relates to Precision Medicine?", "published": "Oct 19, 2023", "duration_s": 42.0, "views": 2, "watch_hours": 0.013, "avg_view_duration_s": 24, "avg_view_pct": 57.43, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 69, "ctr": 0.0}, {"id": "NjXb_9fFeqY", "title": "Value of Precision Medicine workshop", "published": "Aug 8, 2024", "duration_s": 3066.0, "views": 2, "watch_hours": 0.002, "avg_view_duration_s": 2, "avg_view_pct": 0.09, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 0, "ctr": 0}, {"id": "gCWapCskjlc", "title": "Precision Medicine Synapse Demo - FT3 Town Hall June", "published": "", "duration_s": 1100.0, "views": 1, "watch_hours": 0.0, "avg_view_duration_s": 1, "avg_view_pct": 0.14, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 0, "ctr": 0}, {"id": "CtC1XMarItA", "title": "FT3 Video 3 Patient Centered involvement in HTA", "published": "Jun 12, 2026", "duration_s": 648.0, "views": 1, "watch_hours": 0.001, "avg_view_duration_s": 1, "avg_view_pct": 0.28, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 10, "ctr": 0.0}],
+    totals: {"views": 1175, "watch_hours": 37.21, "likes": null, "comments": null, "shares": null, "subs_gained": null, "subs_lost": null, "impressions": 9909, "ctr": 3.15, "avg_view_pct": 12.75, "avg_view_duration_s": 113, "subscribers_current": 7},
+    geo: {"countries": [{"country": "RO", "views": 64, "watch_hours": 0.231, "subscribers": 0}, {"country": "SK", "views": 14, "watch_hours": 0.133, "subscribers": 0}, {"country": "BE", "views": 10, "watch_hours": 0.009, "subscribers": 0}], "total_channel_views": 1175, "identified_views": 88},
+    traffic: [{"source": "External", "views": 522, "watch_hours": 15.653}, {"source": "Direct or unknown", "views": 172, "watch_hours": 8.415}, {"source": "Suggested videos", "views": 150, "watch_hours": 8.592}, {"source": "YouTube search", "views": 129, "watch_hours": 1.704}, {"source": "Playlists", "views": 94, "watch_hours": 0.591}, {"source": "Channel pages", "views": 74, "watch_hours": 1.352}, {"source": "Browse features", "views": 18, "watch_hours": 0.14}, {"source": "Other YouTube features", "views": 13, "watch_hours": 0.52}, {"source": "Notifications", "views": 3, "watch_hours": 0.238}],
+  }
+};
+
+Object.values(CHANNELS).forEach(ch => {
+  ch.videos.forEach(v => v.subs_net = (v.subs_gained==null || v.subs_lost==null) ? null : v.subs_gained - v.subs_lost);
+});
+
+const COL_MOSS = '#7A9E7E';
+const COL_EMBER = '#C99A3E';
+const COL_DIM = '#A8ADA4';
+const COL_LINE = '#2B363C';
+
+Chart.defaults.color = COL_DIM;
+Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+Chart.defaults.font.size = 11;
+
+let currentKey = 'synergist';
+let sortKey = 'views', sortDir = -1;
+let filterText = '';
+let charts = {};
+
+function fmt(n){ return (n===null || n===undefined) ? '—' : n.toLocaleString('en-US'); }
+function fmtSigned(n){ return (n===null||n===undefined) ? '—' : (n>0?'+':'') + n; }
+function fmtPct(n){ return (n===null||n===undefined) ? '—' : n.toFixed(2)+'%'; }
+function secToClock(s){
+  if(s===null||s===undefined) return '—';
+  s = Math.round(s);
+  const m = Math.floor(s/60), r = s%60;
+  return m + ':' + String(r).padStart(2,'0');
+}
+function retentionClass(pct){
+  if(pct>=50) return 'r-high';
+  if(pct>=25) return 'r-mid';
+  return 'r-low';
+}
+
+function destroyCharts(){
+  Object.values(charts).forEach(c => c && c.destroy());
+  charts = {};
+}
+
+function render(){
+  const ch = CHANNELS[currentKey];
+
+  document.getElementById('channel-title').innerHTML = ch.titleHtml;
+  document.getElementById('channel-meta').innerHTML =
+    `Period&nbsp;&nbsp;${ch.period}<br>Videos&nbsp;&nbsp;${ch.videos.length}<br>Subscribers&nbsp;&nbsp;${ch.subscribers}`;
+
+  document.getElementById('tabs').innerHTML = Object.values(CHANNELS).map(c =>
+    `<button class="tab ${c.key===currentKey?'active':''}" data-key="${c.key}">${c.label}</button>`
+  ).join('');
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentKey = btn.dataset.key;
+      sortKey = 'views'; sortDir = -1; filterText='';
+      document.getElementById('search').value='';
+      destroyCharts();
+      render();
+    });
+  });
+
+  const t = ch.totals;
+  const kpis = [
+    {label:'Total views', value: fmt(t.views)},
+    {label:'Watch time', value: t.watch_hours!=null? t.watch_hours.toFixed(1):'—', unit:'hrs'},
+    {label:'Likes', value: fmt(t.likes)},
+    {label:'Comments', value: fmt(t.comments)},
+    {label:'Shares', value: fmt(t.shares)},
+    {label:'Subscribers net', value: (t.subs_gained==null?'—':fmtSigned(t.subs_gained-t.subs_lost)), sub: t.subs_gained==null?'not exported':`+${t.subs_gained} / -${t.subs_lost}`},
+    {label:'Avg. view duration', value: secToClock(t.avg_view_duration_s)},
+    {label:'Avg. % viewed', value: t.avg_view_pct!=null? t.avg_view_pct.toFixed(1):'—', unit:'%'},
+    {label:'Impressions', value: fmt(t.impressions)},
+    {label:'Impressions CTR', value: t.ctr!=null? t.ctr.toFixed(2):'—', unit:'%'},
+  ];
+  document.getElementById('kpis').innerHTML = kpis.map(k => `
+    <div class="kpi">
+      <div class="label">${k.label}</div>
+      <div class="value">${k.value}${k.unit?`<span class="unit">${k.unit}</span>`:''}</div>
+      ${k.sub?`<div class="sub">${k.sub}</div>`:''}
+    </div>`).join('');
+
+  renderTable(ch);
+  renderScatter(ch);
+  renderGeo(ch);
+  renderTraffic(ch);
+}
+
+function renderTable(ch){
+  let rows = ch.videos.filter(v => v.title.toLowerCase().includes(filterText.toLowerCase()));
+  rows.sort((a,b) => {
+    let av=a[sortKey], bv=b[sortKey];
+    if(av===null) return 1; if(bv===null) return -1;
+    if(typeof av === 'string'){ av=av.toLowerCase(); bv=bv.toLowerCase(); }
+    if(av<bv) return -1*sortDir;
+    if(av>bv) return 1*sortDir;
+    return 0;
+  });
+  document.getElementById('video-count-label').textContent = `${rows.length} of ${ch.videos.length} videos`;
+  document.getElementById('video-tbody').innerHTML = rows.map(v => `
+    <tr>
+      <td class="title-cell">${v.title}</td>
+      <td>${v.published || '—'}</td>
+      <td>${fmt(v.views)}</td>
+      <td>${fmt(v.likes)}</td>
+      <td>${fmt(v.comments)}</td>
+      <td>${fmt(v.shares)}</td>
+      <td>${v.watch_hours!=null? v.watch_hours.toFixed(2):'—'}</td>
+      <td>${secToClock(v.avg_view_duration_s)}</td>
+      <td><span class="retention-badge ${retentionClass(v.avg_view_pct)}"></span>${v.avg_view_pct.toFixed(1)}%</td>
+      <td>${fmtSigned(v.subs_net)}</td>
+      <td>${fmtPct(v.ctr)}</td>
+    </tr>`).join('');
+
+  document.querySelectorAll('#video-table th').forEach(th => {
+    th.classList.toggle('active', th.dataset.key === sortKey);
+    th.querySelector('.arrow')?.remove();
+    if(th.dataset.key === sortKey){
+      const arrow = document.createElement('span');
+      arrow.className='arrow';
+      arrow.textContent = sortDir===1?'▲':'▼';
+      th.appendChild(arrow);
+    }
+  });
+}
+
+document.querySelectorAll('#video-table th').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.key;
+    if(sortKey === key){ sortDir *= -1; } else { sortKey = key; sortDir = -1; }
+    renderTable(CHANNELS[currentKey]);
+  });
+});
+document.getElementById('search').addEventListener('input', e => {
+  filterText = e.target.value;
+  renderTable(CHANNELS[currentKey]);
+});
+
+function renderScatter(ch){
+  charts.scatter = new Chart(document.getElementById('scatterChart'), {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        label: 'Videos',
+        data: ch.videos.map(v => ({x: v.views, y: v.avg_view_pct, title: v.title})),
+        backgroundColor: COL_MOSS,
+        borderColor: COL_MOSS,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {display:false},
+        tooltip: { callbacks: { label: (ctx) => `${ctx.raw.title.slice(0,50)} — ${ctx.raw.x} views, ${ctx.raw.y.toFixed(1)}% viewed` } }
+      },
+      scales: {
+        x: { title:{display:true, text:'Views', color: COL_DIM}, grid:{color:COL_LINE}, ticks:{color:COL_DIM} },
+        y: { title:{display:true, text:'Avg. % viewed', color: COL_DIM}, grid:{color:COL_LINE}, ticks:{color:COL_DIM} },
+      }
+    }
+  });
+}
+
+function renderGeo(ch){
+  const g = ch.geo;
+  document.getElementById('geo-n').textContent = `${g.countries.length} countries identified`;
+  const pct = g.total_channel_views ? (100*g.identified_views/g.total_channel_views).toFixed(1) : '0';
+  document.getElementById('geo-note').innerHTML =
+    `YouTube reported <strong>${g.identified_views} of ${g.total_channel_views}</strong> total views
+     (${pct}%) at country level. The remainder is spread across many countries that individually fall
+     below YouTube's reporting threshold for viewer privacy — this is a platform limitation, not missing
+     data collection.`;
+
+  charts.geo = new Chart(document.getElementById('geoChart'), {
+    type: 'bar',
+    data: {
+      labels: g.countries.map(c=>c.country),
+      datasets: [{ data: g.countries.map(c=>c.views), backgroundColor: COL_MOSS, borderRadius: 2 }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      layout:{padding:{left:4,right:12,top:4,bottom:4}},
+      plugins:{legend:{display:false}},
+      scales:{ x:{grid:{display:false}, ticks:{color:COL_DIM}}, y:{grid:{color:COL_LINE}, ticks:{color:COL_DIM}} }
+    }
+  });
+
+  const geoMax = Math.max(1, ...g.countries.map(c=>c.views));
+  document.getElementById('geo-table').innerHTML = `
+    <tr><th>Country</th><th>Views</th><th>Watch hrs</th><th></th></tr>
+    ${g.countries.map(c => `
+      <tr>
+        <td class="name">${c.country}</td>
+        <td>${c.views}</td>
+        <td>${c.watch_hours.toFixed(2)}</td>
+        <td style="width:80px;"><div class="bar-track"><div class="bar-fill" style="width:${(100*c.views/geoMax).toFixed(0)}%"></div></div></td>
+      </tr>`).join('')}
+  `;
+}
+
+function renderTraffic(ch){
+  const tr = ch.traffic;
+  const sum = tr.reduce((s,t)=>s+t.views,0);
+  document.getElementById('traffic-n').textContent = 'channel-wide';
+  document.getElementById('traffic-desc').textContent =
+    sum === ch.totals.views ? 'Verified complete — sums to total channel views.' : `Sums to ${sum} of ${ch.totals.views} total views.`;
+
+  charts.traffic = new Chart(document.getElementById('trafficChart'), {
+    type: 'bar',
+    data: {
+      labels: tr.map(t=>t.source),
+      datasets: [{ data: tr.map(t=>t.views), backgroundColor: COL_EMBER, borderRadius: 2 }]
+    },
+    options: {
+      indexAxis: 'y', responsive:true, maintainAspectRatio:false,
+      layout:{padding:{left:4,right:12,top:4,bottom:4}},
+      plugins:{legend:{display:false}},
+      scales:{ x:{grid:{color:COL_LINE}, ticks:{color:COL_DIM}}, y:{grid:{display:false}, ticks:{color:COL_DIM, autoSkip:false, font:{size:11}}} }
+    }
+  });
+
+  const trafficMax = Math.max(1, ...tr.map(t=>t.views));
+  document.getElementById('traffic-table').innerHTML = `
+    <tr><th>Source</th><th>Views</th><th>Watch hrs</th><th></th></tr>
+    ${tr.map(t => `
+      <tr>
+        <td class="name">${t.source}</td>
+        <td>${t.views}</td>
+        <td>${t.watch_hours.toFixed(2)}</td>
+        <td style="width:80px;"><div class="bar-track"><div class="bar-fill" style="width:${(100*t.views/trafficMax).toFixed(0)}%; background:${COL_EMBER}"></div></div></td>
+      </tr>`).join('')}
+  `;
+}
+
+render();
+
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => Object.values(charts).forEach(c => c && c.resize()));
+}
+window.addEventListener('load', () => Object.values(charts).forEach(c => c && c.resize()));
+</script>
+</body>
+</html>
